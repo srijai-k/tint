@@ -1,8 +1,8 @@
 import { Href, router, useNavigationContainerRef, usePathname } from 'expo-router';
 import { StackActions, TabActions } from 'expo-router/react-navigation';
-import { ComponentType, ReactNode, useState } from 'react';
+import { ComponentType, ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
-import Reanimated, { FadeIn } from 'react-native-reanimated';
+import Reanimated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Avatar } from './Avatar';
 import { LibraryIcon, NoteIcon, PulseIcon, SearchIcon, CalendarIcon, SidebarIcon, SlidersIcon } from './icons';
 import { T } from './ui';
@@ -24,6 +24,19 @@ const MORE: Item[] = [
   { label: 'Recap', href: '/recap', Icon: CalendarIcon },
   { label: 'Settings', href: '/settings', Icon: SlidersIcon },
 ];
+
+// Where each row sits, top to bottom, so one pill can glide between them.
+const ROW = 44;
+const GAP = 4;
+const RULE = 14 + 1 + 14; // the line between the two groups, with its margins
+function rowTop(href: string): number | null {
+  const a = MAIN.findIndex((i) => i.href === href);
+  if (a >= 0) return a * (ROW + GAP);
+  const b = MORE.findIndex((i) => i.href === href);
+  if (b >= 0) return MAIN.length * (ROW + GAP) - GAP + RULE + b * (ROW + GAP);
+  return null;
+}
+const GLIDE = { damping: 18, stiffness: 220, mass: 0.8 };
 
 // On a computer, the app sits to the right of a sidebar: the pages you can go
 // to, and you at the bottom. On a phone it is not there at all.
@@ -130,16 +143,19 @@ function Sidebar({ onClose }: { onClose: () => void }) {
           <SidebarIcon size={17} color={ink(0.62)} />
         </Pressable>
       </View>
-      <View style={{ gap: 4 }}>
-        {MAIN.map((i) => (
-          <Row key={i.href} item={i} on={path === i.href} onPress={() => go(i.href)} />
-        ))}
-      </View>
-      <View style={styles.rule} />
-      <View style={{ gap: 4 }}>
-        {MORE.map((i) => (
-          <Row key={i.href} item={i} on={path === i.href} onPress={() => go(i.href)} />
-        ))}
+      <View>
+        <Glide top={rowTop(path)} />
+        <View style={{ gap: GAP }}>
+          {MAIN.map((i) => (
+            <Row key={i.href} item={i} on={path === i.href} onPress={() => go(i.href)} />
+          ))}
+        </View>
+        <View style={styles.rule} />
+        <View style={{ gap: GAP }}>
+          {MORE.map((i) => (
+            <Row key={i.href} item={i} on={path === i.href} onPress={() => go(i.href)} />
+          ))}
+        </View>
       </View>
       <View style={{ flex: 1 }} />
       <Pressable onPress={() => go('/taste')} accessibilityRole="button" accessibilityLabel="Your sound" style={styles.me}>
@@ -157,6 +173,33 @@ function Sidebar({ onClose }: { onClose: () => void }) {
   );
 }
 
+// The dark pill behind the page you are on. It glides to the next one, with a
+// little stretch while it moves, and fades away on pages not in the list.
+function Glide({ top }: { top: number | null }) {
+  const y = useSharedValue(top ?? 0);
+  const shown = useSharedValue(top === null ? 0 : 1);
+  const stretch = useSharedValue(1);
+  useEffect(() => {
+    if (top === null) {
+      shown.set(withTiming(0, { duration: 180 }));
+      return;
+    }
+    if (shown.get() < 0.05)
+      y.set(top); // coming back: appear in place
+    else {
+      const far = Math.min(1, Math.abs(top - y.get()) / 200);
+      stretch.set(withTiming(1 + 0.18 * far, { duration: 120 }, () => stretch.set(withSpring(1, GLIDE))));
+      y.set(withSpring(top, GLIDE));
+    }
+    shown.set(withTiming(1, { duration: 180 }));
+  }, [top, y, shown, stretch]);
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.get(),
+    transform: [{ translateY: y.get() }, { scaleY: stretch.get() }, { scaleX: 1 - (stretch.get() - 1) * 0.25 }],
+  }));
+  return <Reanimated.View pointerEvents="none" style={[styles.glide, { backgroundColor: colors.pill }, style]} />;
+}
+
 function Row({ item, on, onPress }: { item: Item; on: boolean; onPress: () => void }) {
   const [hover, setHover] = useState(false);
   const { Icon } = item;
@@ -170,7 +213,7 @@ function Row({ item, on, onPress }: { item: Item; on: boolean; onPress: () => vo
       accessibilityState={{ selected: on }}
       style={({ pressed }) => [
         styles.row,
-        on ? { backgroundColor: colors.pill } : hover ? { backgroundColor: glass(0.6) } : null,
+        !on && hover ? { backgroundColor: glass(0.6) } : null,
         { transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}
     >
@@ -211,7 +254,8 @@ const styles = sheet(() => ({
     borderWidth: 1,
     borderColor: rim(0.6),
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, paddingHorizontal: 14, borderRadius: 22 },
+  glide: { position: 'absolute', top: 0, left: 0, right: 0, height: ROW, borderRadius: ROW / 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: ROW, paddingHorizontal: 14, borderRadius: ROW / 2 },
   label: { fontFamily: font.medium, fontSize: 14.5 },
   rule: { height: 1, backgroundColor: ink(0.08), marginVertical: 14, marginHorizontal: 12 },
   me: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 24, backgroundColor: glass(0.5) },
