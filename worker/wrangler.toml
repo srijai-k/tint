@@ -1,0 +1,17 @@
+# Tint's helper server. Deploy from this folder with: npx wrangler deploy
+name = "tint-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Cloudflare's free AI models (Workers AI).
+[ai]
+binding = "AI"
+
+[vars]
+# Which free model reads descriptions. See: npx wrangler ai models
+MODEL = "@cf/openai/gpt-oss-120b"
+
+# Each listener's synced data (history, likes, settings), keyed by Spotify account. Free tier.
+[[kv_namespaces]]
+binding = "TINT_SYNC"
+id = "bdc20c36e7e04204bd1046a35b72ba17"

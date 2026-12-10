@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Tint",
+    "slug": "tint",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tint.moodmusic",
+      "runtimeVersion": "exposdk:58.0.0"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.tint.moodmusic"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font",
+      "expo-secure-store"
+    ],
+    "scheme": "tint",
+    "backgroundColor": "#111014",
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "693468f6-e319-4bf7-87a4-a68768a53d5a"
+      }
+    },
+    "owner": "sjaik",
+    "updates": {
+      "url": "https://u.expo.dev/693468f6-e319-4bf7-87a4-a68768a53d5a"
+    }
+  }
+}

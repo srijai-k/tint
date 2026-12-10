@@ -1,0 +1,15 @@
+{
+  // Tint on the web: the built site (npx expo export -p web --output-dir dist-web),
+  // served by Cloudflare's free static hosting. Deploy with: npx wrangler deploy
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mood-music",
+  "compatibility_date": "2026-12-07",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "dist-web",
+    // Any address (like /callback after the Spotify sign-in) opens the app.
+    "not_found_handling": "single-page-application"
+  }
+}
