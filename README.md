@@ -1,6 +1,6 @@
 # Tint
 
-Pick a mood, and Tint builds a mix from the music you already play, plus a few new songs. No AI: plain rules match your artists' genres to each mood.
+Pick a mood and we pick the songs: a mix from the music you already play, plus a few new ones. Plain rules match your artists' genres to each mood.
 
 ## Run it
 
