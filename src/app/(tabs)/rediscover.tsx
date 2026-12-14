@@ -26,7 +26,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 ];
 
 // Library: your liked songs and saved playlists as a shelf of covers, mixes
-// made for you as big picture cards, the way into an AI playlist, and the
+// made for you as big picture cards, the way into a made-for-you playlist, and the
 // songs you loved and lost.
 export default function Library() {
   const { profile, mode, moodId, mix, mixInfo, makeMix } = useStore();

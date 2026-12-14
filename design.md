@@ -8,7 +8,7 @@ Nothing outside these references.
 ## Room
 - Every screen is dark: warm near-black `#0C0A0B`. No light theme.
 - Colour comes from two places only: the mood or album art as soft light
-  behind the content, and the copper "AI" card. Everything else is greyscale.
+  behind the content, and the copper "made for you" card. Everything else is greyscale.
 
 ## Type (Geist)
 - Screen titles: two lines, 30/34, semibold, -0.02em. Line 1 white, line 2 grey
@@ -22,8 +22,8 @@ Nothing outside these references.
 - Cards: radius 30, gradient from `#1D191A` (top) to `#141112` (bottom),
   1px `rgba(255,255,255,0.05)` edge, padding 22. A small `›` or `↗` top right
   in grey when the card opens something.
-- AI card: copper gradient `#231716 → #3F2620 → #6A3D2C`, warm glow, dotted
-  arc motif. Used for the AI playlist entry and AI stats.
+- Made-for-you card: copper gradient `#231716 → #3F2620 → #6A3D2C`, warm glow, dotted
+  arc motif. Used for the made-for-you playlist entry and listening stats.
 - Chips: pill, `rgba(255,255,255,0.07)`, tiny round avatar + 12px text.
 - No visible grid lines, no hairline tables, no boxed layouts.
 

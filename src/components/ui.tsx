@@ -227,7 +227,7 @@ export function Circle({
 
 // ---------- Surfaces ----------
 
-// The soft gradient card. `copper` is the AI card.
+// The soft gradient card. `copper` is the made-for-you card.
 export function Card({
   children,
   onPress,

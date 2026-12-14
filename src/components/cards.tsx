@@ -9,7 +9,7 @@ import { colors, font, glass, ink, rim, sheet, track } from '@/lib/theme';
 
 // The image-first pieces of the app: big artwork cards with bold titles,
 // covers with a title underneath, rows that scroll sideways, a soft gradient
-// card for the AI playlist, glass filter chips and a glass search field.
+// card for the made-for-you playlist, glass filter chips and a glass search field.
 
 // ---------- Headings ----------
 
@@ -190,7 +190,7 @@ export const TileCard = forwardRef<
   );
 });
 
-// The bright card that leads to the AI playlist: a soft gradient of the
+// The bright card that leads to the made-for-you playlist: a soft gradient of the
 // mood's light, a title, a line and a round arrow.
 export const PromoCard = forwardRef<
   ComponentRef<typeof View>,

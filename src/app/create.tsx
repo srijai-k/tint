@@ -31,7 +31,7 @@ let resumeAt: Step | null = null;
 // "Skip for now" still shows the mood colours, then goes straight into the app.
 let skipping = false;
 
-// Describe a vibe and the AI builds the playlist: a two-tone question, mood
+// Describe a vibe and we pick the songs: a two-tone question, mood
 // chips, ideas, and a prompt card.
 export default function Create() {
   const params = useLocalSearchParams<{ first?: string }>();
