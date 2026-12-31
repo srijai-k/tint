@@ -4,7 +4,7 @@ import { DEMO_GRID, gridFromLyrics } from '@/lib/beat';
 import { positionOf } from '@/lib/clock';
 import { useLayout } from '@/lib/layout';
 import { useLyrics } from '@/lib/lyrics';
-import { paletteFor } from '@/lib/palette';
+import { coverColours, paletteFor } from '@/lib/palette';
 import { setBeatGrid, setClockReader, setPlaying } from '@/lib/pulse';
 import { useSettings } from '@/lib/settings';
 import { useStore } from '@/lib/store';
@@ -52,7 +52,7 @@ export function NowEngine() {
       setArtPalette([m.color, m.deep, m.color]);
       return;
     }
-    paletteFor(track).then((p) => alive && setArtPalette(p));
+    paletteFor(track).then((p) => alive && setArtPalette(p, p && coverColours(track)));
     return () => {
       alive = false;
     };

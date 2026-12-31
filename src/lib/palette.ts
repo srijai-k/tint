@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import type { Palette } from './aura';
+import { COVER_GRID, type Palette } from './aura';
 import type { Track } from './taste';
 
 // Pulls three colours out of an album cover: the boldest, a second colour
@@ -50,6 +50,10 @@ const tune = (c: RGB, minS: number, l: [number, number]) => {
 
 const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b));
 
+// How colourful a colour really looks, 0-1. HSL saturation is no good for this:
+// it is high for near-black, so a black cover would come out bright green.
+const chromaOf = (c: RGB) => (Math.max(...c) - Math.min(...c)) / 255;
+
 function extract(pixels: Uint8ClampedArray): Palette | null {
   // Bucket colours (4 bits per channel) and count them.
   const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
@@ -68,25 +72,77 @@ function extract(pixels: Uint8ClampedArray): Palette | null {
   }
   const colours = [...buckets.values()].map((e) => {
     const c: RGB = [e.r / e.n, e.g / e.n, e.b / e.n];
-    const [h, s, l] = rgbToHsl(c);
-    // Prefer common AND colourful; ignore near-black and near-white.
-    const vivid = s * (1 - Math.abs(l - 0.5) * 1.6);
-    return { c, h, s, l, n: e.n, score: e.n * (0.15 + vivid) };
+    const [h] = rgbToHsl(c);
+    // Prefer common AND colourful; black, white and grey hardly count.
+    const chroma = chromaOf(c);
+    return { c, h, chroma, n: e.n, score: Math.sqrt(e.n) * (0.02 + chroma) };
   });
   if (!colours.length) return null;
   colours.sort((a, b) => b.score - a.score);
 
   const first = colours[0];
-  const second = colours.find((x) => hueGap(x.h, first.h) > 0.08 && x.s > 0.15) ?? colours[1] ?? first;
-  const deep = [...colours].sort((a, b) => b.n - a.n)[0];
+  const second = colours.find((x) => hueGap(x.h, first.h) > 0.08 && x.chroma > 0.12) ?? colours[1] ?? first;
+  const common = [...colours].sort((a, b) => b.n - a.n)[0];
+  const deep = common.chroma > 0.08 ? common : first;
 
   // A grey cover still deserves a mood: keep it soft rather than inventing hue.
-  const grey = first.s < 0.12;
+  const grey = first.chroma < 0.06;
   return [
     tune(first.c, grey ? 0 : 0.55, [0.45, 0.62]),
     tune(second.c, grey ? 0 : 0.45, [0.5, 0.7]),
     tune(deep.c, grey ? 0 : 0.35, [0.18, 0.32]),
   ];
+}
+
+// The colour that stands out in each square of the cover (a `size` x `size`
+// picture), row by row from the top left.
+function regions(pixels: Uint8ClampedArray, size: number): string[] {
+  const cell = size / COVER_GRID;
+  return Array.from({ length: COVER_GRID * COVER_GRID }, (_, k) => {
+    const x0 = (k % COVER_GRID) * cell;
+    const y0 = Math.floor(k / COVER_GRID) * cell;
+    const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
+    for (let y = y0; y < y0 + cell; y++)
+      for (let x = x0; x < x0 + cell; x++) {
+        const i = (y * size + x) * 4;
+        const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+        const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
+        const e = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+        e.n++;
+        e.r += r;
+        e.g += g;
+        e.b += b;
+        buckets.set(key, e);
+      }
+    let best: RGB = [128, 128, 128];
+    let top = -1;
+    for (const e of buckets.values()) {
+      const c: RGB = [e.r / e.n, e.g / e.n, e.b / e.n];
+      // A small splash of real colour beats a lot of black or white, but not
+      // a stray pixel or two.
+      const score = e.n < 3 ? 0 : e.n * (0.02 + Math.pow(chromaOf(c), 1.5));
+      if (score > top) {
+        top = score;
+        best = c;
+      }
+    }
+    return toHex(best);
+  });
+}
+
+const covers = new Map<string, string[]>();
+
+// Ready once paletteFor(track) has finished.
+export function coverColours(track: Track): string[] | null {
+  if (track.tint) {
+    // Demo covers run from one colour (top left) to the other (bottom right).
+    const [a, b] = track.tint.map(hexToRgb);
+    return Array.from({ length: COVER_GRID * COVER_GRID }, (_, k) => {
+      const t = ((k % COVER_GRID) + Math.floor(k / COVER_GRID)) / (2 * COVER_GRID - 2);
+      return toHex([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+    });
+  }
+  return (track.image && covers.get(track.image)) || null;
 }
 
 function loadPixels(url: string): Promise<Uint8ClampedArray> {
@@ -117,7 +173,9 @@ export async function paletteFor(track: Track): Promise<Palette | null> {
   if (!track.image || Platform.OS !== 'web') return null;
   if (cache.has(track.image)) return cache.get(track.image)!;
   try {
-    const p = extract(await loadPixels(track.image));
+    const pixels = await loadPixels(track.image);
+    const p = extract(pixels);
+    covers.set(track.image, regions(pixels, 32));
     cache.set(track.image, p);
     return p;
   } catch {
