@@ -35,10 +35,10 @@ function Bar() {
   return <StatusBar style={DARK ? 'light' : 'dark'} />;
 }
 
-// The landing page (web, at /) brings its own light.
+// The landing and sign-in pages on the web bring their own light.
 function Light() {
   const path = usePathname();
-  return Platform.OS === 'web' && path === '/' ? null : <Aura />;
+  return Platform.OS === 'web' && (path === '/' || path === '/start') ? null : <Aura />;
 }
 
 // Switching light/dark: a snapshot-like cover in the old room colour fades

@@ -1,4 +1,3 @@
-import * as AuthSession from 'expo-auth-session';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -7,24 +6,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemePicker } from '@/components/ThemePicker';
 import { Card, Pill, Rise, Screen, T } from '@/components/ui';
 import { setMoodPalette } from '@/lib/aura';
-import { SPOTIFY_CLIENT_ID, SPOTIFY_SCOPES } from '@/lib/config';
-import { discovery, exchangeCode, isConfigured, redirectUri } from '@/lib/spotify';
+import { redirectUri } from '@/lib/spotify';
 import { useStore } from '@/lib/store';
 import { colors, font, ink, MOODS, sheet } from '@/lib/theme';
+import { useSignIn } from '@/lib/useSignIn';
 
-// Where you sign in or start the demo. On the web the landing page comes first.
+// Where you sign in or start the demo, on a phone. The web has its own
+// (start.web.tsx).
 export default function Welcome() {
-  const { ready, mode, step, error, startDemo, startSpotify, onboarded } = useStore();
+  const { mode, startDemo, onboarded } = useStore();
+  const { connect, setup, step, busy, canConnect, error } = useSignIn();
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState(0);
-  const [setup, setSetup] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-
-  const [request, response, promptAsync] = AuthSession.useAuthRequest(
-    { clientId: SPOTIFY_CLIENT_ID || 'not-configured', scopes: SPOTIFY_SCOPES, redirectUri, usePKCE: true },
-    discovery,
-  );
-
   // The light drifts slowly through every mood while you decide.
   useEffect(() => {
     const t = setInterval(() => setShown((i) => (i + 1) % MOODS.length), 3200);
@@ -36,27 +29,9 @@ export default function Welcome() {
     setMoodPalette([m.color, next.color, m.deep]);
   }, [shown]);
 
-  useEffect(() => {
-    if (!response || response.type !== 'success' || !request?.codeVerifier) return;
-    exchangeCode(response.params.code, request.codeVerifier)
-      .then(() => startSpotify())
-      .catch((e) => setAuthError(e?.message ?? 'Could not finish signing in.'));
-  }, [response, request, startSpotify]);
-
   if (mode !== 'none') return <Redirect href={onboarded ? '/mood' : '/create?first=1'} />;
 
-  const responseError = response?.type === 'error' ? (response.error?.message ?? 'Spotify sign-in failed.') : null;
-  const shownError = authError ?? responseError ?? error;
-  const busy = !ready || !!step;
   const m = MOODS[shown];
-
-  const connect = () => {
-    setAuthError(null);
-    if (!isConfigured()) return setSetup((s) => !s);
-    promptAsync().catch(() =>
-      setAuthError('Your browser blocked the Spotify sign-in window. Allow pop-ups for this page, then try again.'),
-    );
-  };
 
   return (
     <Screen glow>
@@ -88,16 +63,11 @@ export default function Welcome() {
         </View>
 
         <Rise delay={300} style={styles.actions}>
-          <Pill
-            label={step ?? 'Connect Spotify'}
-            onPress={connect}
-            busy={busy && !!step}
-            disabled={!ready || (isConfigured() && !request)}
-          />
+          <Pill label={step ?? 'Connect Spotify'} onPress={connect} busy={!!step} disabled={!canConnect && !step} />
           <Pill label="Try it with demo music" kind="soft" onPress={startDemo} disabled={busy} />
-          {shownError && (
+          {error && (
             <T v="small" style={styles.error}>
-              {shownError}
+              {error}
             </T>
           )}
           {setup && <Setup />}

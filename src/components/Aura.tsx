@@ -52,7 +52,7 @@ function pastel(hex: string) {
 // read. Black, white and grey parts have no colour of their own, so the real
 // colours nearest to them on the cover spill in, softly. A cover with no
 // colour at all stays grey.
-function bold(cover: string[]): string[] {
+export function bold(cover: string[]): string[] {
   const cells = cover.map((hex, i) => {
     const [h, s, l] = hslOf(hex) ?? [0, 0, 0.5];
     return { h, l, chroma: s * (1 - Math.abs(2 * l - 1)), x: i % COVER_GRID, y: Math.floor(i / COVER_GRID) };
