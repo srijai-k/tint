@@ -11,8 +11,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { ShellLeft } from '@/lib/layout';
+import { ShellLeft, useLayout } from '@/lib/layout';
 import { blurTint, redrawing, sheet, veil } from '@/lib/theme';
+import { Aura } from './Aura';
 
 // A page that grows out of what you tapped (a pill, a card, the mini player)
 // and shrinks back into it. The tapped thing measures itself before navigating
@@ -84,6 +85,7 @@ export function Morph({
 }) {
   const win = useWindowDimensions();
   const left = useContext(ShellLeft); // beside the sidebar on a computer
+  const { wide } = useLayout();
   const W = win.width - left;
   const H = win.height;
 
@@ -120,6 +122,11 @@ export function Morph({
       opacity: interpolate(p, [0.25, 0.75], [0, 1], Extrapolation.CLAMP),
     };
   });
+  // The light behind it stays lined up with the room's as the window grows.
+  const room = useAnimatedStyle(() => {
+    const p = t.get();
+    return from ? { left: -f.x * (1 - p) - left, top: -f.y * (1 - p) } : { left: -left, top: 0 };
+  });
   const coverStyle = useAnimatedStyle(() => ({
     opacity: interpolate(t.get(), [0, 0.22], [1, 0], Extrapolation.CLAMP),
   }));
@@ -127,8 +134,17 @@ export function Morph({
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View style={[styles.box, box]}>
-        <BlurView intensity={50} tint={blurTint} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: veil(left ? 0.94 : 0.8) }]} />
+        {wide ? (
+          // On a computer: the album's colours, hiding the page underneath.
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: win.width, height: H }, room]}>
+            <Aura copy />
+          </Animated.View>
+        ) : (
+          <>
+            <BlurView intensity={50} tint={blurTint} style={StyleSheet.absoluteFill} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: veil(0.8) }]} />
+          </>
+        )}
         <Animated.View style={[{ position: 'absolute', width: W, height: H }, page]}>
           <InMorph.Provider value>{children}</InMorph.Provider>
         </Animated.View>

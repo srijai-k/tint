@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Palette, useAura } from '@/lib/aura';
+import { useLayout } from '@/lib/layout';
 import { useSettings } from '@/lib/settings';
 import { beat, energy } from '@/lib/pulse';
 import { colors, DARK, redrawing } from '@/lib/theme';
@@ -28,10 +29,12 @@ function pastel(hex: string) {
   if (d) h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   const l0 = (max + min) / 2;
   const s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0;
+  // A grey cover stays grey: do not invent a colour for it.
+  const s = s0 < 0.12 ? s0 : Math.max(0.55, s0);
   // Soft pastel on the light room; deeper, richer light on the dark one.
   return DARK
     ? `hsl(${Math.round(h * 60)} ${Math.round(Math.min(0.45, s0) * 100)}% 24%)`
-    : `hsl(${Math.round(h * 60)} ${Math.round(Math.max(0.55, s0) * 100)}% 72%)`;
+    : `hsl(${Math.round(h * 60)} ${Math.round(s * 100)}% 72%)`;
 }
 
 // Where each light sits and how it wanders (fractions of the screen).
@@ -124,11 +127,22 @@ const veils = () =>
     ? { soft: [0.8, 0.65], medium: [0.68, 0.5], vivid: [0.5, 0.3] }
     : { soft: [0.62, 0.4], medium: [0.45, 0.18], vivid: [0.26, 0.06] };
 
-export function Aura() {
-  const { palette, dark } = useAura();
+// On a computer, while a song plays, its album's colours fill the whole site.
+const albumVeils = () =>
+  DARK
+    ? { soft: [0.5, 0.42], medium: [0.3, 0.22], vivid: [0.12, 0.05] }
+    : { soft: [0.4, 0.32], medium: [0.2, 0.12], vivid: [0.06, 0] };
+
+// One drift shared by every copy, so a page's light lines up with the room's.
+const drift = new Animated.Value(0);
+
+// `copy`: the same light again, as the backing of a page that opens over
+// another one (Morph). The one at the root keeps the drift going.
+export function Aura({ copy }: { copy?: boolean }) {
+  const { palette, dark, source } = useAura();
+  const { wide } = useLayout();
   const { glow, calm } = useSettings();
   const { width: w, height: h } = useWindowDimensions();
-  const [drift] = useState(() => new Animated.Value(0));
   const [night] = useState(() => new Animated.Value(dark ? 1 : 0));
   // Keep the last two palettes: the new one fades in over the old.
   const [layers, setLayers] = useState<{ key: string; palette: Palette }[]>([{ key: palette.join(), palette }]);
@@ -139,13 +153,13 @@ export function Aura() {
   }
 
   useEffect(() => {
-    if (calm) return;
+    if (calm || copy) return;
     const loop = Animated.loop(
       Animated.timing(drift, { toValue: 1, duration: 28000, easing: Easing.linear, useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
-  }, [drift, calm]);
+  }, [calm, copy]);
 
   useEffect(() => {
     Animated.timing(night, { toValue: dark ? 1 : 0, duration: 900, easing: EASE, useNativeDriver: true }).start();
@@ -161,7 +175,13 @@ export function Aura() {
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: colors.room, opacity: night.interpolate({ inputRange: [0, 1], outputRange: veils()[glow] }) },
+          {
+            backgroundColor: colors.room,
+            opacity: night.interpolate({
+              inputRange: [0, 1],
+              outputRange: (wide && source === 'art' ? albumVeils() : veils())[glow],
+            }),
+          },
         ]}
       />
     </View>

@@ -148,6 +148,7 @@ function PhotoRow() {
 // What you can change, each as a row of choices.
 // part 'a': how the app looks and mixes; 'b': the background and motion.
 function Prefs({ part = 'all' }: { part?: 'a' | 'b' | 'all' }) {
+  const { wide } = useLayout();
   const s = useSettings();
   const a = part !== 'b';
   const b = part !== 'a';
@@ -204,16 +205,19 @@ function Prefs({ part = 'all' }: { part?: 'a' | 'b' | 'all' }) {
             ]}
             onPick={(v) => setSetting('glow', v)}
           />
-          <Pref
-            title="Background while playing"
-            sub="The colour of the song's mood, or the colours of its cover."
-            value={s.backdrop}
-            options={[
-              ['mood', 'Mood'],
-              ['cover', 'Cover'],
-            ]}
-            onPick={(v) => setSetting('backdrop', v)}
-          />
+          {/* On a computer the album always colours the site. */}
+          {!wide && (
+            <Pref
+              title="Background while playing"
+              sub="The colour of the song's mood, or the colours of its cover."
+              value={s.backdrop}
+              options={[
+                ['mood', 'Mood'],
+                ['cover', 'Cover'],
+              ]}
+              onPick={(v) => setSetting('backdrop', v)}
+            />
+          )}
           <Pref
             title="Calm motion"
             sub="Screens appear without gliding and the colours stay still."

@@ -1,4 +1,4 @@
-import { ComponentRef, useEffect, useRef, useState } from 'react';
+import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -12,12 +12,54 @@ import {
 } from 'react-native';
 import { Clock, positionOf } from '@/lib/clock';
 import { Line, Lyrics } from '@/lib/lyrics';
-import { kick } from '@/lib/pulse';
+import { beat, kick } from '@/lib/pulse';
 import { font, sheet, track as tr } from '@/lib/theme';
+import { SoloNoteIcon } from './icons';
 import { T, useInk } from './ui';
 
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
 const web = Platform.OS === 'web';
+const GLOW = web ? 24 : 0; // room for the glow around the words
+
+// ---------- Music with no singing ----------
+// A line with no words is a stretch of music: before the singing starts,
+// between verses, and after the last line. It shows a note.
+const INTRO = 2000; // shortest wait before the first line that gets a note
+const BREAK = 4500; // shortest break between two lines that gets one
+
+function withNotes(lines: Line[]): Line[] {
+  const out: Line[] = [];
+  const note = (start: number, end: number) => out.push({ start, end, text: '', words: [] });
+  if (lines[0]?.start >= INTRO) note(0, lines[0].start);
+  lines.forEach((l, i) => {
+    out.push(l);
+    const next = lines[i + 1];
+    if (!next) note(l.end, Infinity);
+    else if (next.start - l.end >= BREAK) note(l.end, next.start);
+  });
+  return out;
+}
+
+// The note, bobbing with the beat.
+function MusicNote({ size, color, glow }: { size: number; color: string; glow: string }) {
+  return (
+    <Animated.View
+      accessibilityLabel="Music playing"
+      style={[
+        {
+          alignSelf: 'flex-start',
+          transform: [
+            { translateY: beat.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.12] }) },
+            { scale: beat.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+          ],
+        },
+        web && ({ filter: `drop-shadow(0 0 ${Math.round(size * 0.3)}px ${glow})` } as object),
+      ]}
+    >
+      <SoloNoteIcon size={size} color={color} />
+    </Animated.View>
+  );
+}
 
 // ---------- One word ----------
 // Every word sits on the same baseline whether it has been sung or not, so
@@ -30,6 +72,7 @@ function Word({
   pos,
   size,
   accent,
+  glow,
   fg,
   live,
 }: {
@@ -39,6 +82,7 @@ function Word({
   pos: Animated.Value;
   size: number;
   accent: string;
+  glow: string;
   fg: string;
   live: boolean;
 }) {
@@ -60,6 +104,29 @@ function Word({
       <Text style={[style, { color: fg, opacity: 0.3 }]}>{text}</Text>
       {w > 0 && (
         <>
+          {/* The glow has its own layer: inside the clip below, it would be cut
+              off into a box instead of fading into the background. */}
+          {web && (
+            <Animated.Text
+              aria-hidden
+              style={[
+                style,
+                styles.layer,
+                {
+                  color: 'transparent',
+                  width: w,
+                  opacity: pos.interpolate({
+                    inputRange: [start, fillEnd, settle],
+                    outputRange: [0, 1, 0],
+                    extrapolate: 'clamp',
+                  }),
+                },
+                { textShadow: `0 0 ${Math.round(size * 0.45)}px ${glow}`, whiteSpace: 'pre' } as object,
+              ]}
+            >
+              {text}
+            </Animated.Text>
+          )}
           <Animated.View
             style={[
               styles.clip,
@@ -69,15 +136,7 @@ function Word({
               },
             ]}
           >
-            <Text
-              style={[
-                style,
-                { color: accent, width: w },
-                web && ({ textShadow: `0 0 ${Math.round(size * 0.45)}px ${accent}`, whiteSpace: 'pre' } as object),
-              ]}
-            >
-              {text}
-            </Text>
+            <Text style={[style, { color: accent, width: w }, web && ({ whiteSpace: 'pre' } as object)]}>{text}</Text>
           </Animated.View>
           <Animated.Text
             style={[
@@ -108,6 +167,7 @@ function LineView({
   pos,
   size,
   accent,
+  glow,
   fg,
   onLayout,
   onPress,
@@ -117,6 +177,7 @@ function LineView({
   pos: Animated.Value;
   size: number;
   accent: string;
+  glow: string;
   fg: string;
   onLayout: (e: LayoutChangeEvent) => void;
   onPress?: () => void;
@@ -157,9 +218,12 @@ function LineView({
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Jump to: ${line.text}`}
+        accessibilityLabel={line.words.length ? `Jump to: ${line.text}` : 'Jump to: music'}
         style={styles.words}
       >
+        {!line.words.length && (
+          <MusicNote size={size * 1.18} color={current ? accent : fg} glow={current ? glow : 'transparent'} />
+        )}
         {line.words.map((wd, i) => (
           <Word
             key={i}
@@ -169,6 +233,7 @@ function LineView({
             pos={pos}
             size={size}
             accent={accent}
+            glow={glow}
             fg={fg}
             live={current}
           />
@@ -189,13 +254,15 @@ export function KineticLyrics({
   loading,
   clock,
   accent,
+  glow,
   onSeek,
   anchor,
 }: {
   lyrics: Lyrics | null;
   loading: boolean;
   clock: Clock;
-  accent: string;
+  accent: string; // the colour words fill with
+  glow: string; // the light around them
   onSeek?: (ms: number) => void;
   anchor?: number; // where (from the top) the line being sung should sit; default 38% down
 }) {
@@ -212,7 +279,7 @@ export function KineticLyrics({
   const heights = useRef<number[]>([]);
   const stage = useRef<ComponentRef<typeof View>>(null);
 
-  const lines = lyrics?.kind === 'synced' ? lyrics.lines : null;
+  const lines = useMemo(() => (lyrics?.kind === 'synced' ? withNotes(lyrics.lines) : null), [lyrics]);
   const size = Math.min(46, Math.max(30, width * 0.092));
 
   useEffect(() => {
@@ -263,8 +330,8 @@ export function KineticLyrics({
   }, [current, stageH, laidOut, scroll, anchor]);
 
   if (loading) return <Centered text="Finding the lyrics" />;
-  if (!lyrics || lyrics.kind === 'none') return <Centered text="No lyrics found for this song" />;
-  if (lyrics.kind === 'instrumental') return <Centered text="Instrumental" big />;
+  if (!lyrics || lyrics.kind === 'none') return <Centered text="No lyrics for this song" note={{ color: accent, glow }} />;
+  if (lyrics.kind === 'instrumental') return <Centered text="Instrumental" note={{ color: accent, glow }} />;
   if (lyrics.kind === 'plain') {
     return (
       <ScrollView style={{ flex: 1, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
@@ -293,6 +360,7 @@ export function KineticLyrics({
             pos={pos}
             size={size}
             accent={accent}
+            glow={glow}
             fg={ink.full}
             onPress={onSeek ? () => onSeek(l.start) : undefined}
             onLayout={(e) => {
@@ -310,10 +378,15 @@ export function KineticLyrics({
   );
 }
 
-function Centered({ text, big }: { text: string; big?: boolean }) {
+function Centered({ text, note }: { text: string; note?: { color: string; glow: string } }) {
   return (
     <View style={styles.center}>
-      <T v={big ? 'title' : 'label'} style={{ textAlign: 'center' }}>
+      {note && (
+        <View style={{ marginBottom: 22 }}>
+          <MusicNote size={84} {...note} />
+        </View>
+      )}
+      <T v="label" style={{ textAlign: 'center' }}>
         {text}
       </T>
     </View>
@@ -321,7 +394,8 @@ function Centered({ text, big }: { text: string; big?: boolean }) {
 }
 
 const styles = sheet(() => ({
-  stage: { flex: 1, overflow: 'hidden' },
+  // Wider than the words by GLOW each side, so the glow is not cut at the edges.
+  stage: { flex: 1, overflow: 'hidden', marginHorizontal: -GLOW, paddingHorizontal: GLOW },
   line: { paddingVertical: 10 },
   words: { flexDirection: 'row', flexWrap: 'wrap' },
   layer: { position: 'absolute', left: 0, top: 0 },

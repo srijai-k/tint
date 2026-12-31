@@ -127,6 +127,20 @@ export const NoteIcon = (p: P) => {
   );
 };
 
+// One solid note with a flag: music with no singing.
+export const SoloNoteIcon = (p: P) => {
+  const c = useTone(p);
+  const s = p.size ?? 18;
+  return (
+    <Svg width={s} height={s} viewBox="0 0 24 24">
+      <Path
+        d="M10.9 3.4a1.1 1.1 0 0 1 2.2 0c.3 2.9 5.9 3.6 5.9 8 0 1.6-.6 2.9-1.3 3.8-.4.5-1.1.1-.9-.5.7-2.5-.8-4-3.7-4.5v7.6c0 2.3-2 4-4.4 4-2.1 0-3.7-1.2-3.7-3 0-2.2 2.1-3.8 4.3-3.8.6 0 1.1.1 1.6.3V3.4Z"
+        fill={c}
+      />
+    </Svg>
+  );
+};
+
 export const LibraryIcon = (p: P) => {
   const c = useTone(p);
   const s = p.size ?? 18;

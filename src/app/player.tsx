@@ -33,10 +33,15 @@ import { useSettings } from '@/lib/settings';
 import { prefetchMoods, useSongMood } from '@/lib/songMood';
 import { useStore } from '@/lib/store';
 import { moodOfTrack, type Track } from '@/lib/taste';
-import { colors, font, glass, ink, moodById, MoodId, rim, sheet, veil } from '@/lib/theme';
+import { colors, DARK, font, glass, ink, moodById, MoodId, rim, sheet, veil } from '@/lib/theme';
 import { usePlayer } from '@/lib/usePlayer';
 
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
+
+const lightness = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11;
+};
 
 // Now playing: the cover blurred into the room, a big rounded cover, the
 // song with a heart, a thin timeline and a white play button. The lyrics can
@@ -84,7 +89,11 @@ export default function Player() {
   useEffect(() => {
     if (nextUp >= 0) prefetchMoods(mix.slice(nextUp + 1, nextUp + 4));
   }, [mix, nextUp]);
-  const accent = palette[1] ?? colors.copperGlow;
+  // Words fill with the colour that reads best on the page: the deepest on
+  // light, the brightest on dark. Their glow is the main colour.
+  const byLight = [...palette].sort((a, b) => lightness(a) - lightness(b));
+  const accent = byLight[DARK ? 2 : 0];
+  const glow = palette[0];
   // Lives here, not in the button: the button is rebuilt when the song changes.
   const offVibe = useNotThisVibe();
   // Playing something picked for you (not a song opened on its own).
@@ -94,7 +103,7 @@ export default function Player() {
   return (
     <Morph from={morph.from} t={morph.t}>
       <Screen glow>
-        {backdrop === 'cover' && now?.track.image && (
+        {backdrop === 'cover' && !L.wide && now?.track.image && (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <Image source={now.track.image} blurRadius={80} style={StyleSheet.absoluteFill} contentFit="cover" transition={900} />
             <LinearGradient colors={[veil(0.3), veil(0.55), veil(0.85)]} style={StyleSheet.absoluteFill} />
@@ -205,6 +214,7 @@ export default function Player() {
                           loading={loading}
                           clock={clock}
                           accent={accent}
+                          glow={glow}
                           onSeek={seek}
                           anchor={centreY + coverY + wideArt / 2}
                         />
@@ -288,6 +298,7 @@ export default function Player() {
                         loading={loading}
                         clock={clock}
                         accent={accent}
+                        glow={glow}
                         onSeek={seek}
                       />
                     )}

@@ -67,6 +67,11 @@ function parseLrc(lrc: string): Line[] {
     if (!m) continue;
     out.push({ start: (+m[1] * 60 + +m[2]) * 1000, end: 0, text: m[3], words: [] });
   }
+  // An empty timestamp marks where the singing stops: it ends the line before.
+  out.forEach((l, i) => {
+    const next = out[i + 1];
+    if (l.text.trim() && next && !next.text.trim()) l.end = next.start;
+  });
   return out.filter((l) => l.text.trim());
 }
 

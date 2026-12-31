@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { setArtPalette, setMoodPalette } from '@/lib/aura';
 import { DEMO_GRID, gridFromLyrics } from '@/lib/beat';
 import { positionOf } from '@/lib/clock';
+import { useLayout } from '@/lib/layout';
 import { useLyrics } from '@/lib/lyrics';
 import { paletteFor } from '@/lib/palette';
 import { setBeatGrid, setClockReader, setPlaying } from '@/lib/pulse';
@@ -16,7 +17,10 @@ import { usePlayer } from '@/lib/usePlayer';
 // with whatever is playing, on every screen.
 export function NowEngine() {
   const { mode, moodId, profile, mixInfo } = useStore();
-  const { backdrop, moodSet } = useSettings();
+  const { backdrop: chosen, moodSet } = useSettings();
+  // On a computer the whole site always wears the album's colours.
+  const { wide } = useLayout();
+  const backdrop = wide ? 'cover' : chosen;
   const { now, clock } = usePlayer(mode);
   const track = now?.track ?? null;
   const isPlaying = !!now?.isPlaying;
