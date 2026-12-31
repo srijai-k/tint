@@ -29,7 +29,8 @@
       "expo-web-browser",
       "expo-image",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-asset"
     ],
     "scheme": "tint",
     "backgroundColor": "#111014",

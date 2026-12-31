@@ -6,11 +6,11 @@ import {
   Geist_700Bold,
   useFonts,
 } from '@expo-google-fonts/geist';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { Aura } from '@/components/Aura';
 import { MiniPlayer } from '@/components/MiniPlayer';
 import { NowEngine } from '@/components/NowEngine';
@@ -33,6 +33,12 @@ WebBrowser.maybeCompleteAuthSession();
 
 function Bar() {
   return <StatusBar style={DARK ? 'light' : 'dark'} />;
+}
+
+// The landing page (web, at /) brings its own light.
+function Light() {
+  const path = usePathname();
+  return Platform.OS === 'web' && path === '/' ? null : <Aura />;
 }
 
 // Switching light/dark: a snapshot-like cover in the old room colour fades
@@ -82,7 +88,7 @@ export default function RootLayout() {
         <Themed>
           <Bar />
           {/* The light lives here, once, behind every screen. */}
-          <Aura />
+          <Light />
           <NowEngine />
           <Shell>
             <Stack
@@ -94,6 +100,7 @@ export default function RootLayout() {
               }}
             >
               <Stack.Screen name="index" />
+              <Stack.Screen name="start" />
               <Stack.Screen name="(tabs)" />
               {/* Create grows out of the pill on Home over the page below, so no stack animation. */}
               <Stack.Screen name="create" options={{ presentation: 'transparentModal', animation: 'none' }} />

@@ -203,7 +203,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMixInfo(null);
     setMode('none');
     if (router.canDismiss()) router.dismissAll();
-    router.replace('/');
+    router.replace('/start');
     await new Promise((r) => setTimeout(r, 120));
     await fade(0, 520);
     setClosing(false);

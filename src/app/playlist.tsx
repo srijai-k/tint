@@ -51,7 +51,7 @@ export default function Playlist() {
     };
   }, [needsSongs, entry]);
 
-  if (mode === 'none') return <Redirect href="/" />;
+  if (mode === 'none') return <Redirect href="/start" />;
   if (!liked && !entry) return <Redirect href="/rediscover" />;
 
   const accent = entry?.moods[0] ? moodById(entry.moods[0]).color : liked ? colors.copperGlow : moodById(moodId).color;

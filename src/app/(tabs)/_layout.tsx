@@ -31,7 +31,7 @@ export default function TabsLayout() {
   // While such a page is open, the last tab stays behind it.
   const [tab, setTab] = useState(index >= 0 ? path : TABS[0]);
   if (index >= 0 && path !== tab) setTab(path);
-  if (mode === 'none') return <Redirect href="/" />;
+  if (mode === 'none') return <Redirect href="/start" />;
   const select = (i: number) => {
     if (i !== index) router.navigate(TABS[i] as Href);
   };

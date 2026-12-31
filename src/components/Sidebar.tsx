@@ -46,7 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const open = useSidebarOpen();
   // Not on the welcome screen, the sign-in return or first-time onboarding.
-  const away = path === '/' || path === '/callback' || (path === '/create' && !onboarded);
+  const away = path === '/' || path === '/start' || path === '/callback' || (path === '/create' && !onboarded);
   const on = wide && mode !== 'none' && !away;
   const [w] = useState(() => new Animated.Value(open ? SIDE : 0));
 
